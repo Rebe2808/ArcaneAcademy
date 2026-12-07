@@ -7,7 +7,7 @@ package backend;
 public class Partida implements java.io.Serializable {
 
     // Se subió a 2L porque la estructura de la clase cambió respecto a una versión anterior.
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 3L;
 
     // COMPOSICIÓN: el jugador se crea aquí mismo con new.
     // "final" = la referencia nunca cambia (siempre es el mismo Jugador),
@@ -28,6 +28,30 @@ public class Partida implements java.io.Serializable {
     private int puntaje, bajas, caidas;
     private int checkpoint;              // índice del último punto de control alcanzado
     private boolean completada;
+
+    // Progreso entre escenarios.
+    private int nivelActual = 1;
+    private double puntoX = 80;
+    private double puntoY = 380;
+
+    // COMPOSICION: los enemigos forman parte del estado guardado.
+    private final Enemigo enemigoLaboratorio =
+            Enemigo.crear(TipoEnemigo.BUG_MORADO);
+
+    private final Enemigo guardianBiblioteca =
+            Enemigo.crear(TipoEnemigo.GUARDIAN_BIBLIOTECA);
+
+    private final java.util.List<Enemigo> enemigosBiblioteca =
+            crearEnemigosBiblioteca();
+
+    private static final java.util.Set<String> LIBROS_BIBLIOTECA =
+            java.util.Set.of(
+                    "Algoritmos y Complejidad",
+                    "Estructuras de Datos UNSA",
+                    "Bases de Datos Avanzadas",
+                    "Sistemas Distribuidos",
+                    "Tesis Final EPIS"
+            );
 
     // GETTERS (ENCAPSULAMIENTO): solo lectura. No hay setters: el estado
     // solo cambia mediante los métodos de abajo, que tienen sus reglas.
@@ -132,5 +156,110 @@ public class Partida implements java.io.Serializable {
 
         inventario.agregar(tipo, 1);
         return true;
+    }
+
+        // El orden coincide con las ocho vistas de Nivel2Panel.
+    private static java.util.List<Enemigo> crearEnemigosBiblioteca() {
+        java.util.List<Enemigo> enemigos = new java.util.ArrayList<>();
+
+        for (int i = 0; i < 3; i++) {
+            enemigos.add(Enemigo.crear(TipoEnemigo.LIBRO_ENCANTADO));
+        }
+
+        for (int i = 0; i < 3; i++) {
+            enemigos.add(Enemigo.crear(TipoEnemigo.MURCIELAGO_TINTA));
+        }
+
+        for (int i = 0; i < 2; i++) {
+            enemigos.add(Enemigo.crear(TipoEnemigo.GOLEM_PAPEL));
+        }
+
+        return enemigos;
+    }
+
+    public int getNivelActual() {
+        return nivelActual;
+    }
+
+    public double getPuntoX() {
+        return puntoX;
+    }
+
+    public double getPuntoY() {
+        return puntoY;
+    }
+
+    public Enemigo getEnemigoLaboratorio() {
+        return enemigoLaboratorio;
+    }
+
+    public Enemigo getGuardianBiblioteca() {
+        return guardianBiblioteca;
+    }
+
+    public java.util.List<Enemigo> getEnemigosBiblioteca() {
+        // Permite consultar los enemigos sin agregar o quitar elementos.
+        return java.util.Collections.unmodifiableList(enemigosBiblioteca);
+    }
+
+    public void entrarBiblioteca() {
+        if (completada || nivelActual != 1) {
+            return;
+        }
+
+        if (enemigoLaboratorio.estaVivo()) {
+            throw new IllegalStateException(
+                    "Primero debes derrotar al enemigo del laboratorio");
+        }
+
+        nivelActual = 2;
+        puntoX = 80;
+        puntoY = 380;
+    }
+
+    public void guardarPuntoSeguro(double x, double y) {
+        if (!Double.isFinite(x) || !Double.isFinite(y)
+                || x < 0 || y < 0) {
+            throw new IllegalArgumentException("Punto seguro invalido");
+        }
+
+        puntoX = x;
+        puntoY = y;
+    }
+
+    public boolean recogerLibro(String nombre) {
+        if (nivelActual != 2 || completada || nombre == null
+                || !LIBROS_BIBLIOTECA.contains(nombre)) {
+            return false;
+        }
+
+        boolean nuevo = jugador.getInventario().agregarLibro(nombre);
+
+        if (jugador.getInventario().getLibros()
+                .containsAll(LIBROS_BIBLIOTECA)) {
+            jugador.getInventario().agregarLlave("llave2");
+        }
+
+        return nuevo;
+    }
+
+    public boolean puedeAbrirPortal() {
+        return nivelActual == 2
+                && !completada
+                && jugador.estaVivo()
+                && !guardianBiblioteca.estaVivo()
+                && jugador.getInventario().tieneLlave("llave2")
+                && jugador.getInventario().getLibros()
+                        .containsAll(LIBROS_BIBLIOTECA);
+    }
+
+    public void completarBiblioteca() {
+        if (!puedeAbrirPortal()) {
+            return;
+        }
+
+        nivelActual = 3;
+        puntoX = 90;
+        puntoY = 420;
     }
 }
