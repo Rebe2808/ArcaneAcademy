@@ -1,134 +1,57 @@
 package backend;
 
-/**
- * La ventana conserva esta partida al cambiar de pantalla; los niveles reciben
- * la misma instancia.
- */
+// COMPOSICIÓN: Partida "tiene un" Jugador (relación "tiene-un", no "es-un").
+// El Jugador vive y muere con la Partida: se crea dentro de ella.
+// Es la clase que guarda todo el progreso y conecta el modelo con el motor gráfico.
+// INTERFAZ: Serializable permite guardar la partida en archivo o base de datos.
 public class Partida implements java.io.Serializable {
-    private static final long serialVersionUID = 1L;
+
+    // Se subió a 2L porque la estructura de la clase cambió respecto a una versión anterior.
+    private static final long serialVersionUID = 2L;
+
+    // COMPOSICIÓN: el jugador se crea aquí mismo con new.
+    // "final" = la referencia nunca cambia (siempre es el mismo Jugador),
+    // aunque los datos internos del jugador sí se pueden modificar.
     private final Jugador jugador = new Jugador("Kai");
-    private final Enemigo enemigoLaboratorio = Enemigo.crearEnemigoLaboratorio();
-    private final java.util.List<Enemigo> enemigosBiblioteca = java.util.Arrays.asList(
-            enemigoBiblioteca("Libro guardian 1", 35), enemigoBiblioteca("Libro guardian 2", 35),
-            enemigoBiblioteca("Libro guardian 3", 35), enemigoBiblioteca("Murcielago 1", 20),
-            enemigoBiblioteca("Murcielago 2", 20), enemigoBiblioteca("Murcielago 3", 20),
-            enemigoBiblioteca("Golem 1", 55), enemigoBiblioteca("Golem 2", 55));
-    private final Enemigo guardianBiblioteca = new Enemigo(
-            "Guardian de la Biblioteca", "mini-jefe-exacto.png", 240, 30, 5, 2, null, 35, true);
 
-    private static Enemigo enemigoBiblioteca(String nombre, int hp) {
-        return new Enemigo(nombre, "", hp, 22, 0, 2, null, 5, false);
-    }
-
-    public java.util.List<Enemigo> getEnemigosBiblioteca() {
-        return java.util.Collections.unmodifiableList(enemigosBiblioteca);
-    }
-
-    public Enemigo getGuardianBiblioteca() {
-        return guardianBiblioteca;
-    }
-
-    private final Monedero monedero = new Monedero();
-    private final java.util.Set<String> premios = new java.util.HashSet<>();
-    private double puntoX = 80, puntoY = 380;
-
-    public Monedero getMonedero() {
-        return monedero;
-    }
-
-    public boolean premiar(String id, int cantidad) {
-        if (id == null || cantidad <= 0 || !premios.add(id))
-            return false;
-        monedero.sumar(cantidad);
-        return true;
-    }
-
-    public boolean tienePremio(String id) {
-        return premios.contains(id);
-    }
-
-    public double getPuntoX() {
-        return puntoX;
-    }
-
-    public double getPuntoY() {
-        return puntoY;
-    }
-
-    public void guardarPuntoSeguro(double x, double y) {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-            throw new IllegalArgumentException("Punto invalido");
-        puntoX = x;
-        puntoY = y;
-    }
-
-    private int nivelActual = 1;
+    // ENCAPSULAMIENTO: atributos privados con progreso de la partida.
+    private int puntaje, bajas, caidas;
+    private int checkpoint;              // índice del último punto de control alcanzado
     private boolean completada;
 
-    public Jugador getJugador() {
-        return jugador;
+    // GETTERS (ENCAPSULAMIENTO): solo lectura. No hay setters: el estado
+    // solo cambia mediante los métodos de abajo, que tienen sus reglas.
+    public Jugador getJugador() { return jugador; }
+    public int getPuntaje() { return puntaje; }
+    public int getBajas() { return bajas; }
+    public int getCaidas() { return caidas; }
+    public int getCheckpoint() { return checkpoint; }
+    public boolean isCompletada() { return completada; }
+
+    // Solo suma si la cantidad es positiva. Math.addExact lanza una excepción
+    // (ArithmeticException) si el int se desborda, en lugar de dar un valor erróneo.
+    public void sumarPuntos(int cantidad) { if (cantidad > 0) puntaje = Math.addExact(puntaje, cantidad); }
+
+    // DELEGACIÓN: Partida le pide al Jugador que pierda la vida (jugador.perderVida()).
+    public void registrarCaida() { caidas++; jugador.perderVida(); }
+
+    // COLABORACIÓN ENTRE OBJETOS: Partida coordina a Enemigo y Jugador.
+    // El enemigo entrega su recompensa al jugador y se suman los puntos.
+    // Un enemigo recibe al Jugador como parámetro (asociación).
+    public void registrarBaja(Enemigo enemigo) {
+        bajas++;
+        enemigo.entregarRecompensa(jugador);
+        sumarPuntos(enemigo.getPuntosRecompensa());
     }
 
-    public Enemigo getEnemigoLaboratorio() {
-        return enemigoLaboratorio;
-    }
+    // Solo avanza el checkpoint, nunca retrocede.
+    public void guardarCheckpoint(int indice) { if (indice > checkpoint) checkpoint = indice; }
+    public void completar() { completada = true; }
 
-    public int getNivelActual() {
-        return nivelActual;
-    }
-
-    public void entrarBiblioteca() {
-        if (enemigoLaboratorio.estaVivo())
-            throw new IllegalStateException("Completa el laboratorio primero");
-        enemigoLaboratorio.entregarRecompensa(jugador);
-        nivelActual = 2;
-    }
-
-    public void recogerLibro(String nombre) {
-        jugador.getInventario().agregarLibro(nombre);
-        if (jugador.getInventario().getCantidadLibros() >= 5)
-            jugador.getInventario().agregarLlave("llave2");
-    }
-
-    public boolean puedeAbrirPortal() {
-        return jugador.getInventario().tieneLlave("llave2") && !guardianBiblioteca.estaVivo();
-    }
-
-    public void completarBiblioteca() {
-        if (!puedeAbrirPortal())
-            throw new IllegalStateException("Portal bloqueado");
-        guardianBiblioteca.entregarRecompensa(jugador);
-        premiar("victoria-biblioteca", 100);
-        completada = true;
-    }
-
-    public boolean isCompletada() {
-        return completada;
-    }
-
-    public int precio(TipoItem tipo) {
-        if (tipo == null)
-            throw new IllegalArgumentException("Objeto desconocido");
-        switch (tipo) {
-            case CAFE:
-                return 15;
-            case ENERGIZANTE:
-                return 15;
-            case POCION_VIDA:
-                return 25;
-            case POCION_MANA:
-                return 25;
-            default:
-                throw new IllegalArgumentException("Objeto desconocido");
-        }
-    }
-
-    public boolean comprar(TipoItem tipo) {
-        if (!jugador.estaVivo() || completada || jugador.getInventario().cantidad(tipo) >= 99)
-            return false;
-        if (!monedero.gastar(precio(tipo)))
-            return false;
-        jugador.getInventario().agregar(tipo, 1);
-        return true;
+    // "Game over": reinicia el progreso de la partida y delega el reinicio
+    // del jugador a su propio método. La experiencia se conserva.
+    public void reiniciarIntento() {
+        jugador.reiniciarIntento();
+        puntaje = 0; bajas = 0; caidas = 0; checkpoint = 0;
     }
 }
