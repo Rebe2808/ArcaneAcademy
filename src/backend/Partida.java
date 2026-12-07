@@ -14,6 +14,16 @@ public class Partida implements java.io.Serializable {
     // aunque los datos internos del jugador sí se pueden modificar.
     private final Jugador jugador = new Jugador("Kai");
 
+    // COMPOSICION: la partida administra su propio monedero.
+    private final Monedero monedero = new Monedero();
+
+    // SET: recuerda los premios entregados para evitar duplicados.
+    private final java.util.Set<String> premios =
+            new java.util.HashSet<>();
+
+    // Limite por tipo de consumible.
+    private static final int MAX_ITEMS_POR_TIPO = 99;
+
     // ENCAPSULAMIENTO: atributos privados con progreso de la partida.
     private int puntaje, bajas, caidas;
     private int checkpoint;              // índice del último punto de control alcanzado
@@ -53,5 +63,71 @@ public class Partida implements java.io.Serializable {
     public void reiniciarIntento() {
         jugador.reiniciarIntento();
         puntaje = 0; bajas = 0; caidas = 0; checkpoint = 0;
+    }
+
+        public Monedero getMonedero() {
+        return monedero;
+    }
+
+    public boolean tienePremio(String identificador) {
+        return identificador != null
+                && premios.contains(identificador.trim());
+    }
+
+    // Cada moneda o recompensa del escenario se entrega una sola vez.
+    public boolean premiar(String identificador, int cantidad) {
+        if (identificador == null || identificador.isBlank()
+                || cantidad <= 0) {
+            return false;
+        }
+
+        String clave = identificador.trim();
+
+        if (premios.contains(clave)) {
+            return false;
+        }
+
+        monedero.sumar(cantidad);
+        premios.add(clave);
+        return true;
+    }
+
+    public int precio(TipoItem tipo) {
+        if (tipo == null) {
+            throw new IllegalArgumentException("Selecciona un objeto");
+        }
+
+        switch (tipo) {
+            case CAFE:
+                return 15;
+            case ENERGIZANTE:
+                return 20;
+            case POCION_VIDA:
+                return 25;
+            case POCION_MANA:
+                return 30;
+            default:
+                throw new IllegalArgumentException("Objeto desconocido");
+        }
+    }
+
+    // Comprueba capacidad y saldo antes de entregar el objeto.
+    public boolean comprar(TipoItem tipo) {
+        if (tipo == null || completada || !jugador.estaVivo()) {
+            return false;
+        }
+
+        Inventario inventario = jugador.getInventario();
+
+        if (inventario.cantidad(tipo) >= MAX_ITEMS_POR_TIPO) {
+            return false;
+        }
+
+        if (!monedero.gastar(precio(tipo))) {
+            return false;
+        }
+
+        inventario.agregar(tipo, 1);
+        return true;
     }
 }
