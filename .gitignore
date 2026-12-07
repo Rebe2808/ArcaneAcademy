@@ -1,11 +1,5 @@
-/config/database.properties
-/target/
-/bin/
-/out/
-/test-build/
-/test-out/
-/out-pruebas/
-/datos-prueba/
-/fuentes.txt
-/test-fuentes.txt
-/MazmorrasUNSA.jar
+out/
+config/database.properties
+*.class
+.idea/
+*.iml
