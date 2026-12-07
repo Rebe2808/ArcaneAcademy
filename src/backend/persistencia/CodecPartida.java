@@ -60,4 +60,11 @@ public final class CodecPartida {
 
             // Valida que el estado cargado tenga sentido.
             if (!p.getJugador().estaVivo() || p.isCompletada())
-                throw new IOException("Estado de
+                throw new IOException("Estado de partida invalido");
+
+            return p;
+        } catch (ClassNotFoundException ex) {
+            throw new IOException("Clases incompatibles", ex);
+        }
+    }
+}
