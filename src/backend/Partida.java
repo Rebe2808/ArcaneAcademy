@@ -49,8 +49,11 @@ public class Partida implements java.io.Serializable {
     // El enemigo entrega su recompensa al jugador y se suman los puntos.
     // Un enemigo recibe al Jugador como parámetro (asociación).
     public void registrarBaja(Enemigo enemigo) {
+        if (enemigo == null || !enemigo.entregarRecompensa(jugador)) {
+            return;
+        }
+
         bajas++;
-        enemigo.entregarRecompensa(jugador);
         sumarPuntos(enemigo.getPuntosRecompensa());
     }
 
