@@ -14,8 +14,13 @@ public class Jugador extends EntidadJuego {
     private int nivel;
     private int exp;
     private int expParaSiguienteNivel;
-    private int vidas = VIDAS_INICIALES;
+    // COMPOSICION: cada jugador tiene su propio inventario.
+    private final Inventario inventario = new Inventario();
 
+    // ENCAPSULAMIENTO: el mana cambia mediante metodos controlados.
+    private final int maxMp = 100;
+    private int mp = maxMp;
+    
     // ARREGLO UNIDIMENSIONAL (Tema 01): guarda las últimas 10 acciones.
     private String[] historialCombate;
     private int elementosIngresados; // cuántas posiciones están ocupadas
@@ -76,10 +81,15 @@ public class Jugador extends EntidadJuego {
     public void perderVida() { if (vidas > 0) vidas--; }
     public void ganarVida() { vidas = Math.min(MAX_VIDAS, vidas + 1); }
     /** Reaparece con la salud completa (se usa tras caer en combate). */
-    public void revivir() { setHp(getMaxHp()); }
+    public void revivir() {
+        setHp(getMaxHp());
+        mp = maxMp;
+    }
     /** Reinicio completo tras un "game over": conserva inventario y experiencia. */
-    public void reiniciarIntento() { vidas = VIDAS_INICIALES; setHp(getMaxHp()); }
-
+    public void reiniciarIntento() {
+        vidas = VIDAS_INICIALES;
+        revivir();
+    }
     // GETTERS (ENCAPSULAMIENTO): solo lectura, no hay setters de nivel ni exp.
     public int getNivel() { return nivel; }
     public int getExp() { return exp; }
@@ -87,4 +97,91 @@ public class Jugador extends EntidadJuego {
     // Devuelve una COPIA del arreglo (solo las posiciones usadas),
     // así nadie puede modificar el historial interno desde afuera.
     public String[] getHistorialCombate() { return java.util.Arrays.copyOf(historialCombate, elementosIngresados); }
+
+        public int getMp() {
+        return mp;
+    }
+
+    public int getMaxMp() {
+        return maxMp;
+    }
+
+    public Inventario getInventario() {
+        return inventario;
+    }
+
+    // Solo descuenta mana cuando hay suficiente.
+    public boolean usarMana(int cantidad) {
+        if (!estaVivo() || cantidad < 0 || cantidad > mp) {
+            return false;
+        }
+
+        mp -= cantidad;
+        return true;
+    }
+
+    // Devuelve la cantidad realmente recuperada.
+    public int recuperarMp(int cantidad) {
+        if (!estaVivo() || cantidad <= 0) {
+            return 0;
+        }
+
+        int recuperado = Math.min(cantidad, maxMp - mp);
+        mp += recuperado;
+        return recuperado;
+    }
+
+    // FABRICA: obtiene la habilidad correspondiente a cada tipo.
+    public Habilidad getHabilidad(Habilidad.Tipo tipo) {
+        if (tipo == null) {
+            throw new IllegalArgumentException("Selecciona una habilidad");
+        }
+
+        switch (tipo) {
+            case RAYO:
+                return Habilidad.crearRayoUNSA();
+            case REFACTORIZAR:
+                return Habilidad.crearRefactorizar();
+            case DORMIR:
+                return Habilidad.crearDormir();
+            default:
+                throw new IllegalArgumentException("Habilidad desconocida");
+        }
+    }
+
+    // DELEGACION: Habilidad controla el costo y aplica su efecto.
+    public int usarHabilidad(Habilidad.Tipo tipo, Enemigo enemigo) {
+        if (tipo == null || !estaVivo()) {
+            return -1;
+        }
+
+        Habilidad habilidad = getHabilidad(tipo);
+        int efecto = habilidad.aplicar(this, enemigo);
+
+        if (efecto >= 0) {
+            registrarAccion("Habilidad: " + habilidad.getNombre()
+                    + " | Efecto: " + efecto);
+        }
+
+        return efecto;
+    }
+
+    // POLIMORFISMO: cada TipoItem aplica su propio efecto.
+    // Si no recupera nada, el objeto se conserva.
+    public int usarItem(TipoItem tipo) {
+        if (tipo == null || !estaVivo()
+                || inventario.cantidad(tipo) <= 0) {
+            return 0;
+        }
+
+        int recuperado = tipo.aplicar(this);
+
+        if (recuperado > 0) {
+            inventario.consumir(tipo);
+            registrarAccion("Objeto: " + tipo.getNombre()
+                    + " | Recuperado: " + recuperado);
+        }
+
+        return recuperado;
+    }
 }
