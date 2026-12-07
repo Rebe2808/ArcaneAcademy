@@ -59,7 +59,57 @@ public final class AlmacenamientoArchivo {
 
     // CARGAR: lee el archivo y lo convierte de nuevo en un objeto Partida.
     public static Partida cargar() throws IOException {
-        // Validaciones antes de leer. throw new IOException(...) LANZA una excepción
-        // con un mensaje que la interfaz puede mostrar al usuario.
-        if (!Files.isRegularFile(PARTIDA)) throw new IOException("Todavia no hay una partida guardada");
-        //
+        if (!Files.isRegularFile(PARTIDA)) {
+            throw new IOException("Todavia no hay una partida guardada");
+        }
+
+        if (Files.size(PARTIDA) > 4_000_000) {
+            throw new IOException("Archivo demasiado grande");
+        }
+
+        return CodecPartida.decodificar(Files.readAllBytes(PARTIDA));
+    }
+
+    // Guarda los diez mejores puntajes, ordenados de menor a mayor.
+    public static int[] registrarPuntaje(int puntos) {
+        try {
+            Files.createDirectories(CARPETA);
+            Path archivo = CARPETA.resolve("ranking.txt");
+
+            java.util.List<String> lineas = Files.isRegularFile(archivo)
+                    ? Files.readAllLines(archivo)
+                    : java.util.List.of();
+
+            int[] puntajes = new int[lineas.size() + 1];
+            int cantidad = 0;
+
+            for (String linea : lineas) {
+                try {
+                    int valor = Integer.parseInt(linea.trim());
+                    puntajes[cantidad++] = valor;
+                } catch (NumberFormatException ignorada) {
+                    // Omite las lineas que no contienen un puntaje.
+                }
+            }
+
+            puntajes[cantidad++] = puntos;
+            puntajes = java.util.Arrays.copyOf(puntajes, cantidad);
+            backend.GestorAlgoritmos.ordenamientoSeleccion(puntajes);
+
+            if (puntajes.length > 10) {
+                puntajes = java.util.Arrays.copyOfRange(
+                        puntajes, puntajes.length - 10, puntajes.length);
+            }
+
+            StringBuilder contenido = new StringBuilder();
+            for (int puntaje : puntajes) {
+                contenido.append(puntaje).append(System.lineSeparator());
+            }
+
+            Files.writeString(archivo, contenido.toString());
+            return puntajes;
+        } catch (IOException ex) {
+            return new int[] { puntos };
+        }
+    }
+}
