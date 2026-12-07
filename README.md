@@ -5,6 +5,8 @@ Juego de acción y plataformas en Java (Swing) con un solo nivel: sube la torre 
 ## Ejecutar
 Requiere JDK 17 o superior. Linux/Mac: `./run.sh` · Windows: `EJECUTAR.bat` (o abrir la carpeta en el IDE y ejecutar `Main`).
 
+Para comprobar la compilación sin abrir el juego: `EJECUTAR.bat --compilar` en Windows o `sh run.sh --compilar` en Linux/Mac. Los scripts admiten rutas con espacios.
+
 ## Controles
 | Acción | Tecla |
 |---|---|

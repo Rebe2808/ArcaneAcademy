@@ -3,3 +3,4 @@ config/database.properties
 *.class
 .idea/
 *.iml
+fuentes.txt
