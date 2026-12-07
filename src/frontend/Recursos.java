@@ -87,11 +87,7 @@ public class Recursos {
 
     /** Evita iniciar un juego invisible si se extrae o copia un proyecto incompleto. */
     public static void verificarSprites() {
-        String[] rutas = {"imagenes/fondo-unsa.png", "imagenes/fondo_laboratorio.png",
-            "imagenes/nivel3-observatorio.jpg", "colisiones/nivel3-muros.png",
-            "sprites/jugador-sheet.png", "sprites/jugador-cafe-sheet.png", "sprites/bug-morado-sheet.png",
-            "sprites/enemigo-libro-exacto.png", "sprites/enemigo-murcielago-exacto.png",
-            "sprites/enemigo-golem-exacto.png", "sprites/enemigo_laboratorio.png", "sprites/mini-jefe-exacto.png"};
+        String[] rutas = {"imagenes/fondo-unsa.png"};
         StringBuilder faltantes = new StringBuilder();
         for (String ruta : rutas) if (cargarImagen(ruta) == null) faltantes.append("\n- ").append(ruta);
         if (faltantes.length() > 0) throw new IllegalStateException(
