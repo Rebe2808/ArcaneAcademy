@@ -7,7 +7,8 @@
       "request": "launch",
       "mainClass": "Main",
       "cwd": "${workspaceFolder}",
-      "classPaths": ["$Auto", "${workspaceFolder}"],
+      "classPaths": ["${workspaceFolder}/out", "${workspaceFolder}"],
+      "preLaunchTask": "ArcaneAcademy: compilar",
       "console": "integratedTerminal"
     }
   ]

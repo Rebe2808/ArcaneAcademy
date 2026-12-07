@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ArcaneAcademy: compilar",
+      "type": "process",
+      "command": "sh",
+      "args": ["run.sh", "--compilar"],
+      "windows": {
+        "command": "cmd.exe",
+        "args": ["/d", "/c", "EJECUTAR.bat", "--compilar"]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}
