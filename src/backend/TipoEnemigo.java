@@ -15,8 +15,15 @@ public enum TipoEnemigo {
     KAMIKAZE     ("Kamikaze",         8, 38, 0,   6,   60),
     DRON         ("Dron",            14,  9, 0,  10,  100),
     TORRETA      ("Torreta",         45,  8, 2,  15,  120),
-    JEFE         ("TITAN-9",        300, 12, 5, 150, 5000);  // ; obligatorio al terminar las constantes
+    JEFE         ("TITAN-9",        300, 12, 5, 150, 5000),
 
+    // Enemigos de ArcaneAcademy.
+    //                      nombre               hp  atk def exp puntos
+    BUG_MORADO             ("Bug Morado",        100, 14, 2, 30, 250),
+    LIBRO_ENCANTADO         ("Libro Encantado",    35, 13, 1, 15, 100),
+    MURCIELAGO_TINTA        ("Murcielago de Tinta", 25, 12, 0, 10,  80),
+    GOLEM_PAPEL            ("Golem de Papel",     65, 18, 4, 25, 180),
+    GUARDIAN_BIBLIOTECA     ("Guardian Biblioteca",180, 20, 5, 80, 800);
     // ENCAPSULAMIENTO + final: atributos privados e inmutables
     // (se asignan una vez en el constructor y no cambian).
     private final String nombre;
