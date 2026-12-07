@@ -1,109 +1,68 @@
 package backend;
-import java.util.ArrayList;
-import java.util.List;
 
+// HERENCIA: Jugador "es una" EntidadJuego. Hereda nombre, hp, atk, def, sprite
+// y los métodos de combate. Solo agrega lo propio del jugador.
 public class Jugador extends EntidadJuego {
 
     private static final long serialVersionUID = 1L;
 
-    // Constantes estáticas (Tema 03.3)
+    // MIEMBROS ESTÁTICOS: constantes compartidas por toda la clase (Tema 03.3).
     public static final int EXP_BASE_NIVEL = 100;
-    public static final int MAX_POCIONES_PERMITIDAS = 3;
+    public static final int VIDAS_INICIALES = 3, MAX_VIDAS = 5;
 
-    private int mp;
-    private int maxMp;
+    // ENCAPSULAMIENTO: atributos privados, se acceden por métodos públicos.
     private int nivel;
     private int exp;
     private int expParaSiguienteNivel;
-    
-    // COMPOSICIÓN (Tema 04): El Jugador POSEE un Inventario
-    private Inventario inventario;
-    
-    // Lista Dinámica (Tema 02)
-    private List<Habilidad> habilidades;
+    private int vidas = VIDAS_INICIALES;
 
-    // Arreglo Unidimensional para registro de acciones (Tema 01)
+    // ARREGLO UNIDIMENSIONAL (Tema 01): guarda las últimas 10 acciones.
     private String[] historialCombate;
-    private int elementosIngresados; // Seguimiento de elementos en arreglo
+    private int elementosIngresados; // cuántas posiciones están ocupadas
 
+    // CONSTRUCTOR + super(...): llama al constructor de la clase padre
+    // con los valores iniciales del jugador (hp, atk, def, sprite).
     public Jugador(String nombre) {
-        super(nombre, 100, 20, 10, "jugador.png"); // Llamada a super(...)
-        this.maxMp = 100;
-        this.mp = 100;
+        super(nombre, 100, 20, 10, "jugador.png");
         this.nivel = 1;
         this.exp = 0;
         this.expParaSiguienteNivel = EXP_BASE_NIVEL;
-
-        this.inventario = new Inventario(); // Instanciación por Composición
-        this.habilidades = new ArrayList<>();
-        this.habilidades.add(Habilidad.crearRayoUNSA());
-        this.habilidades.add(Habilidad.crearRefactorizar());
-        this.habilidades.add(Habilidad.crearDormir());
 
         this.historialCombate = new String[10];
         this.elementosIngresados = 0;
     }
 
-    // Agregar registro controlando desbordamiento (Tema 01)
+    // ARREGLOS (Tema 01): si hay espacio agrega al final; si está lleno,
+    // desplaza todo una posición con System.arraycopy y agrega al final.
     public void registrarAccion(String accion) {
         if (elementosIngresados < historialCombate.length) {
             historialCombate[elementosIngresados] = accion;
             elementosIngresados++;
         } else {
-            // Desplazamiento usando System.arraycopy (Tema 01)
             System.arraycopy(historialCombate, 1, historialCombate, 0, historialCombate.length - 1);
             historialCombate[historialCombate.length - 1] = accion;
         }
     }
 
-    // Búsqueda Lineal de Habilidad por nombre (Tema 01)
-    public Habilidad buscarHabilidadPorNombre(String nombre) {
-        for (Habilidad h : habilidades) {
-            if (h.getNombre().equalsIgnoreCase(nombre)) {
-                return h;
-            }
-        }
-        return null;
-    }
-
-    public boolean usarMana(int cantidad) {
-        if (cantidad < 0 || cantidad > mp) return false;
-        mp -= cantidad; return true;
-    }
-    public int recuperarMp(int cantidad) {
-        int antes = mp;
-        mp += Math.min(maxMp - mp, Math.max(0, cantidad));
-        return mp - antes;
-    }
+    // Usa getters/setters heredados (getHp, setHp, getMaxHp) porque
+    // los atributos del padre son private.
     public int curar(int cantidad) {
         if (!estaVivo()) return 0;
         int antes = getHp();
         setHp(antes + Math.min(getMaxHp() - antes, Math.max(0, cantidad)));
         return getHp() - antes;
     }
-    public int usarItem(TipoItem tipo) {
-        if (tipo == null || !estaVivo() || inventario.cantidad(tipo) == 0) return -1;
-        int recuperado = tipo.aplicar(this);
-        if (recuperado == 0) return 0; // No gastar si la barra ya esta llena.
-        inventario.consumir(tipo);
-        registrarAccion(tipo.getNombre() + ": +" + recuperado);
-        return recuperado;
-    }
-    public Habilidad getHabilidad(Habilidad.Tipo tipo) {
-        for (Habilidad h : habilidades) if (h.getTipo() == tipo) return h;
-        throw new IllegalArgumentException("Habilidad desconocida");
-    }
-    public int usarHabilidad(Habilidad.Tipo tipo, Enemigo enemigo) {
-        Habilidad habilidad = getHabilidad(tipo);
-        int resultado = habilidad.aplicar(this, enemigo);
-        if (resultado >= 0) registrarAccion(habilidad.getNombre() + ": " + resultado);
-        return resultado;
-    }
+
+    // POLIMORFISMO / SOBRESCRITURA (@Override): redefine atacar() del padre.
+    // super.atacar(...) reutiliza la lógica original y aquí solo se
+    // agrega el registro en el historial.
     @Override public int atacar(EntidadJuego objetivo) {
         int danio = super.atacar(objetivo);
         if (danio > 0) registrarAccion("Ataque: " + danio);
         return danio;
     }
+
+    // Suma experiencia y sube de nivel mientras alcance la exp requerida.
     public void ganarExperiencia(int cantidad) {
         exp += Math.max(0, cantidad);
         while (exp >= expParaSiguienteNivel) {
@@ -111,11 +70,21 @@ public class Jugador extends EntidadJuego {
             expParaSiguienteNivel = nivel * EXP_BASE_NIVEL;
         }
     }
+
+    // --- Vidas: el jugador puede caer varias veces antes del "game over" ---
+    public int getVidas() { return vidas; }
+    public void perderVida() { if (vidas > 0) vidas--; }
+    public void ganarVida() { vidas = Math.min(MAX_VIDAS, vidas + 1); }
+    /** Reaparece con la salud completa (se usa tras caer en combate). */
+    public void revivir() { setHp(getMaxHp()); }
+    /** Reinicio completo tras un "game over": conserva inventario y experiencia. */
+    public void reiniciarIntento() { vidas = VIDAS_INICIALES; setHp(getMaxHp()); }
+
+    // GETTERS (ENCAPSULAMIENTO): solo lectura, no hay setters de nivel ni exp.
     public int getNivel() { return nivel; }
     public int getExp() { return exp; }
+
+    // Devuelve una COPIA del arreglo (solo las posiciones usadas),
+    // así nadie puede modificar el historial interno desde afuera.
     public String[] getHistorialCombate() { return java.util.Arrays.copyOf(historialCombate, elementosIngresados); }
-    public int getMp() { return mp; }
-    public int getMaxMp() { return maxMp; }
-    public Inventario getInventario() { return inventario; }
-    public List<Habilidad> getHabilidades() { return java.util.Collections.unmodifiableList(habilidades); }
 }
